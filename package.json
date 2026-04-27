@@ -1,0 +1,20 @@
+{
+  "name": "autocurriculo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema centralizado de currículo com autofill para portais de vagas",
+  "scripts": {
+    "dev:web": "pnpm --filter @autocurriculo/web dev",
+    "build:web": "pnpm --filter @autocurriculo/web build",
+    "dev:extension": "pnpm --filter @autocurriculo/extension dev",
+    "build:extension": "pnpm --filter @autocurriculo/extension build",
+    "build:shared": "pnpm --filter @autocurriculo/shared build",
+    "build:all": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "clean": "pnpm -r exec rm -rf dist node_modules"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
