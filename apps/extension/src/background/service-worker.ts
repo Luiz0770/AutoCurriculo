@@ -39,12 +39,14 @@ async function handleGetResumeData(): Promise<{ success: boolean; data?: FullRes
   const userId = session.user.id;
 
   try {
-    const [profileRes, summaryRes, expRes, eduRes, skillsRes] = await Promise.all([
+    const [profileRes, summaryRes, expRes, eduRes, skillsRes, languagesRes, certificatesRes] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).single(),
       supabase.from('resume_summaries').select('*').eq('user_id', userId).single(),
       supabase.from('experiences').select('*').eq('user_id', userId).order('start_date', { ascending: false }),
       supabase.from('education').select('*').eq('user_id', userId).order('start_date', { ascending: false }),
       supabase.from('skills').select('*').eq('user_id', userId).order('name'),
+      supabase.from('languages').select('*').eq('user_id', userId).order('language'),
+      supabase.from('certificates').select('*').eq('user_id', userId).order('course_name'),
     ]);
 
     if (profileRes.error) throw profileRes.error;
@@ -55,6 +57,8 @@ async function handleGetResumeData(): Promise<{ success: boolean; data?: FullRes
       experiences: expRes.data ?? [],
       education: eduRes.data ?? [],
       skills: skillsRes.data ?? [],
+      languages: languagesRes.data ?? [],
+      certificates: certificatesRes.data ?? [],
     };
 
     return { success: true, data: resume };

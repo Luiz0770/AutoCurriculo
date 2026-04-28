@@ -16,8 +16,20 @@ export type {
   EducationUpdate,
   Skill,
   SkillInsert,
+  SkillUpdate,
+  Language,
+  LanguageInsert,
+  LanguageUpdate,
+  Certificate,
+  CertificateInsert,
+  CertificateUpdate,
   FullResume,
   Database,
+  Gender,
+  MaritalStatus,
+  DegreeLevel,
+  LanguageLevel,
+  SkillLevel,
 } from './types/resume.types';
 
 // Supabase client

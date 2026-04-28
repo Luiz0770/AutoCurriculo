@@ -35,6 +35,14 @@ export default function Dashboard() {
     );
   }
 
+  const greetingName =
+    user?.first_name || user?.full_name?.split(' ')[0] || 'Usuário';
+
+  const totalSkills =
+    (resume?.skills.length ?? 0) +
+    (resume?.languages.length ?? 0) +
+    (resume?.certificates.length ?? 0);
+
   return (
     <div className="min-h-screen">
       {/* Header */}
@@ -54,7 +62,7 @@ export default function Dashboard() {
         {/* Greeting */}
         <div className="mb-8">
           <h2 className="text-2xl font-semibold text-dark-50">
-            Olá, {user?.full_name || 'Usuário'} 👋
+            Olá, {greetingName} 👋
           </h2>
           <p className="text-dark-400 mt-1">
             Gerencie seu currículo e preencha vagas automaticamente.
@@ -70,8 +78,10 @@ export default function Dashboard() {
         {/* Cards */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* Dados Pessoais */}
-          <div className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
-               onClick={() => navigate('/resume')}>
+          <div
+            className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
+            onClick={() => navigate('/personal-data')}
+          >
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl bg-primary-500/10 flex items-center justify-center text-primary-400">
                 👤
@@ -79,13 +89,15 @@ export default function Dashboard() {
               <h3 className="font-semibold text-dark-100">Dados Pessoais</h3>
             </div>
             <p className="text-dark-400 text-sm">
-              {user?.full_name ? '✅ Preenchido' : '⚠️ Pendente'}
+              {user?.first_name || user?.full_name ? '✅ Preenchido' : '⚠️ Pendente'}
             </p>
           </div>
 
           {/* Experiências */}
-          <div className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
-               onClick={() => navigate('/resume')}>
+          <div
+            className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
+            onClick={() => navigate('/experiences')}
+          >
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl bg-accent-500/10 flex items-center justify-center text-accent-400">
                 💼
@@ -100,8 +112,10 @@ export default function Dashboard() {
           </div>
 
           {/* Formação */}
-          <div className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
-               onClick={() => navigate('/resume')}>
+          <div
+            className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
+            onClick={() => navigate('/education')}
+          >
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl bg-primary-500/10 flex items-center justify-center text-primary-400">
                 🎓
@@ -115,9 +129,11 @@ export default function Dashboard() {
             </p>
           </div>
 
-          {/* Habilidades */}
-          <div className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
-               onClick={() => navigate('/resume')}>
+          {/* Habilidades (idiomas + certificados + skills) */}
+          <div
+            className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
+            onClick={() => navigate('/skills')}
+          >
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl bg-accent-500/10 flex items-center justify-center text-accent-400">
                 ⚡
@@ -125,15 +141,17 @@ export default function Dashboard() {
               <h3 className="font-semibold text-dark-100">Habilidades</h3>
             </div>
             <p className="text-dark-400 text-sm">
-              {resume?.skills.length
-                ? `${resume.skills.length} habilidade(s)`
+              {totalSkills > 0
+                ? `${resume?.languages.length ?? 0} idioma(s) · ${resume?.certificates.length ?? 0} cert. · ${resume?.skills.length ?? 0} hab.`
                 : '⚠️ Nenhuma cadastrada'}
             </p>
           </div>
 
           {/* Resumo Profissional */}
-          <div className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
-               onClick={() => navigate('/resume')}>
+          <div
+            className="card group hover:border-primary-500/30 transition-colors cursor-pointer"
+            onClick={() => navigate('/personal-data')}
+          >
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl bg-primary-500/10 flex items-center justify-center text-primary-400">
                 📝

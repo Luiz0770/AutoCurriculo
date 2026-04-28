@@ -14,9 +14,20 @@ import type { FullResume } from '../types/resume.types';
  */
 export const fieldMappingDictionary: Record<string, string[]> = {
   // Dados pessoais
-  full_name: ['nome', 'nome completo', 'name', 'full name', 'fullname', 'nome_completo'],
+  full_name: ['nome completo', 'full name', 'fullname', 'nome_completo'],
+  first_name: ['nome', 'first name', 'firstname', 'primeiro nome'],
+  last_name: ['sobrenome', 'last name', 'lastname', 'surname', 'ultimo nome'],
   email: ['email', 'e-mail', 'endereco de email', 'email address'],
   phone: ['telefone', 'phone', 'celular', 'mobile', 'tel', 'whatsapp', 'numero de telefone'],
+  birth_date: ['data de nascimento', 'birth date', 'birthdate', 'nascimento', 'date of birth', 'dob'],
+  cpf: ['cpf', 'documento', 'document'],
+  gender: ['sexo', 'genero', 'gender'],
+  marital_status: ['estado civil', 'marital status', 'marital'],
+  cep: ['cep', 'codigo postal', 'postal code', 'zip code', 'zip'],
+  street: ['endereco', 'logradouro', 'rua', 'street', 'address', 'address line 1'],
+  address_number: ['numero', 'number', 'address number'],
+  complement: ['complemento', 'complement', 'address line 2'],
+  neighborhood: ['bairro', 'neighborhood', 'district'],
   city: ['cidade', 'city', 'localidade'],
   state: ['estado', 'state', 'uf'],
   country: ['pais', 'country', 'nacionalidade'],
@@ -26,21 +37,23 @@ export const fieldMappingDictionary: Record<string, string[]> = {
   summary: ['resumo', 'resumo profissional', 'objetivo', 'objetivo profissional', 'summary',
     'about', 'about me', 'sobre', 'sobre voce', 'descricao', 'professional summary'],
 
-  // Experiência
+  // Experiência (primeira experiência como fallback)
   company: ['empresa', 'company', 'organizacao', 'organization', 'empregador', 'employer'],
   role: ['cargo', 'role', 'funcao', 'titulo', 'title', 'job title', 'position', 'posicao'],
   experience_description: ['descricao da experiencia', 'job description', 'atividades',
     'responsabilidades', 'responsibilities', 'description'],
   start_date: ['data de inicio', 'start date', 'data inicio', 'inicio', 'de'],
   end_date: ['data de termino', 'end date', 'data fim', 'termino', 'ate'],
+  salary: ['salario', 'salary', 'remuneracao', 'pretensao salarial'],
 
-  // Educação
+  // Educação (primeira como fallback)
   institution: ['instituicao', 'institution', 'escola', 'universidade', 'faculdade', 'school', 'university'],
-  degree: ['grau', 'degree', 'formacao', 'curso', 'course', 'nivel'],
-  field_of_study: ['area', 'field of study', 'area de estudo', 'especialidade', 'field'],
+  degree_level: ['nivel de formacao', 'nivel', 'grau', 'degree', 'formacao', 'level'],
+  course_name: ['nome do curso', 'curso', 'course', 'course name', 'area de estudo', 'field of study', 'field'],
 
   // Habilidades
   skills: ['habilidades', 'skills', 'competencias', 'conhecimentos', 'tecnologias', 'technologies'],
+  languages: ['idiomas', 'languages', 'idioma', 'language'],
 };
 
 // ============================================================
@@ -53,7 +66,7 @@ export const fieldMappingDictionary: Record<string, string[]> = {
 export function normalizeText(text: string): string {
   return text
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .trim();
 }
@@ -84,7 +97,9 @@ export function detectFormFields(root: Document | HTMLElement = document): Field
     const hints: string[] = [];
 
     if (element.name) hints.push(normalizeText(element.name));
-    if (element.placeholder) hints.push(normalizeText(element.placeholder));
+    if ('placeholder' in element && element.placeholder) {
+      hints.push(normalizeText(element.placeholder));
+    }
     if (element.id) hints.push(normalizeText(element.id));
     if (element.getAttribute('aria-label')) {
       hints.push(normalizeText(element.getAttribute('aria-label')!));
@@ -125,13 +140,24 @@ export function detectFormFields(root: Document | HTMLElement = document): Field
  * retorna o primeiro item como fallback.
  */
 export function getValueFromResume(resume: FullResume, fieldKey: string): string | null {
-  const { profile, summary, experiences, education, skills } = resume;
+  const { profile, summary, experiences, education, skills, languages } = resume;
 
   // Mapeamento direto — perfil
-  const profileMap: Record<string, string | undefined> = {
+  const profileMap: Record<string, string | null | undefined> = {
     full_name: profile.full_name,
+    first_name: profile.first_name,
+    last_name: profile.last_name,
     email: profile.email,
     phone: profile.phone,
+    birth_date: profile.birth_date,
+    cpf: profile.cpf,
+    gender: profile.gender,
+    marital_status: profile.marital_status,
+    cep: profile.cep,
+    street: profile.street,
+    address_number: profile.address_number,
+    complement: profile.complement,
+    neighborhood: profile.neighborhood,
     city: profile.city,
     state: profile.state,
     country: profile.country,
@@ -150,12 +176,13 @@ export function getValueFromResume(resume: FullResume, fieldKey: string): string
   // Experiências (primeira como fallback)
   const firstExp = experiences[0];
   if (firstExp) {
-    const expMap: Record<string, string | undefined> = {
+    const expMap: Record<string, string | null | undefined> = {
       company: firstExp.company,
       role: firstExp.role,
       experience_description: firstExp.description,
       start_date: firstExp.start_date,
-      end_date: firstExp.end_date ?? undefined,
+      end_date: firstExp.end_date,
+      salary: firstExp.salary != null ? String(firstExp.salary) : null,
     };
     if (fieldKey in expMap) return expMap[fieldKey] ?? null;
   }
@@ -163,10 +190,10 @@ export function getValueFromResume(resume: FullResume, fieldKey: string): string
   // Educação (primeira como fallback)
   const firstEdu = education[0];
   if (firstEdu) {
-    const eduMap: Record<string, string | undefined> = {
+    const eduMap: Record<string, string | null | undefined> = {
       institution: firstEdu.institution,
-      degree: firstEdu.degree,
-      field_of_study: firstEdu.field_of_study,
+      degree_level: firstEdu.degree_level,
+      course_name: firstEdu.field_of_study,
     };
     if (fieldKey in eduMap) return eduMap[fieldKey] ?? null;
   }
@@ -174,6 +201,11 @@ export function getValueFromResume(resume: FullResume, fieldKey: string): string
   // Skills — concatena como string
   if (fieldKey === 'skills' && skills.length > 0) {
     return skills.map((s) => s.name).join(', ');
+  }
+
+  // Languages — concatena como string ("Inglês (Avançado), Espanhol (Básico)")
+  if (fieldKey === 'languages' && languages.length > 0) {
+    return languages.map((l) => `${l.language} (${l.level})`).join(', ');
   }
 
   return null;
