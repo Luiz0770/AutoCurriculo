@@ -40,6 +40,9 @@ function waitForElement<T extends Element>(
  *
  * Retorna `true` somente se o <li> foi encontrado e clicado, e o dropdown
  * fechou + o input ficou populado (sinal de que a Gupy aceitou a seleção).
+ *
+ * Importante: chamar SEMPRE em série (`await` antes da próxima chamada).
+ * Chamadas paralelas para campos diferentes disputam o foco e quebram a seleção.
  */
 export async function fillGupyCombobox(
   inputId: string,
