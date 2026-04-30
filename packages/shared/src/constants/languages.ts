@@ -1,5 +1,3 @@
-import type { LanguageLevel } from '../types/resume.types';
-
 /**
  * 33 idiomas suportados pela Gupy. O `key` bate exatamente com o
  * atributo `data-key` do <li> no dropdown da Gupy e é o que armazenamos
@@ -9,6 +7,11 @@ import type { LanguageLevel } from '../types/resume.types';
  *   - 'japonese' (e não 'japanese') é a chave real da Gupy.
  *   - 'uzbekistan' (e não 'uzbek') é a chave real da Gupy.
  * Português NÃO está na lista — Gupy não oferece pt-BR como idioma adicionável.
+ *
+ * Nota de bundling: o mapa de níveis Gupy (`GUPY_LEVEL_KEY`) vive direto no
+ * adapter da extensão, não aqui. Manter esse arquivo "puro" (sem efeitos
+ * colaterais que cruzem entries) evita que Rollup crie um chunk separado
+ * para o content script, que não suporta `import` em Manifest V3.
  */
 export const GUPY_LANGUAGE_OPTIONS: ReadonlyArray<{ key: string; label: string }> = [
   { key: 'arabic',         label: 'Árabe' },
@@ -50,11 +53,3 @@ export const GUPY_LANGUAGE_OPTIONS: ReadonlyArray<{ key: string; label: string }
 export const GUPY_LANGUAGE_LABEL: Record<string, string> = Object.fromEntries(
   GUPY_LANGUAGE_OPTIONS.map((o) => [o.key, o.label]),
 );
-
-/** Mapeia o nível em pt-BR (enum do banco) para o `data-key` da Gupy. */
-export const GUPY_LEVEL_KEY: Record<LanguageLevel, string> = {
-  basico: 'basic',
-  intermediario: 'intermediate',
-  avancado: 'advanced',
-  fluente: 'fluent',
-};

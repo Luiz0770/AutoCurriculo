@@ -51,5 +51,4 @@ export type { FieldMatch } from './utils/fieldMapper';
 export {
   GUPY_LANGUAGE_OPTIONS,
   GUPY_LANGUAGE_LABEL,
-  GUPY_LEVEL_KEY,
 } from './constants/languages';

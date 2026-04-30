@@ -6,9 +6,17 @@
  * caímos para um fallback baseado em label/placeholder.
  */
 
-import { fillField, normalizeText, getValueFromResume, GUPY_LEVEL_KEY } from '@autocurriculo/shared';
-import type { FullResume, Gender } from '@autocurriculo/shared';
+import { fillField, normalizeText, getValueFromResume } from '@autocurriculo/shared';
+import type { FullResume, Gender, LanguageLevel } from '@autocurriculo/shared';
 import { fillGupyCombobox } from './gupy-combobox';
+
+/** Mapeia o nível em pt-BR (enum do banco) para o `data-key` da Gupy. */
+const GUPY_LEVEL_KEY: Record<LanguageLevel, string> = {
+  basico: 'basic',
+  intermediario: 'intermediate',
+  avancado: 'advanced',
+  fluente: 'fluent',
+};
 
 // ============================================================
 // Mapeamentos específicos da Gupy
