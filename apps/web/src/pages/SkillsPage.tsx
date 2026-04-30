@@ -18,13 +18,13 @@ import type {
   Skill,
   LanguageLevel,
 } from '@autocurriculo/shared';
+import { GUPY_LANGUAGE_OPTIONS, GUPY_LANGUAGE_LABEL } from '@autocurriculo/shared';
 
 const LANGUAGE_LEVEL_OPTIONS: { value: LanguageLevel; label: string }[] = [
   { value: 'basico', label: 'Básico' },
   { value: 'intermediario', label: 'Intermediário' },
   { value: 'avancado', label: 'Avançado' },
   { value: 'fluente', label: 'Fluente' },
-  { value: 'nativo', label: 'Nativo' },
 ];
 
 const LANGUAGE_LEVEL_LABEL: Record<LanguageLevel, string> = Object.fromEntries(
@@ -41,7 +41,7 @@ export default function SkillsPage() {
 
   // Idiomas
   const [languages, setLanguages] = useState<Language[]>([]);
-  const [langInput, setLangInput] = useState('');
+  const [langKey, setLangKey] = useState<string>('');
   const [langLevel, setLangLevel] = useState<LanguageLevel>('intermediario');
 
   // Certificados
@@ -91,10 +91,14 @@ export default function SkillsPage() {
   // ===== Idiomas =====
   async function handleAddLanguage(e: React.FormEvent) {
     e.preventDefault();
-    if (!langInput.trim()) return;
+    if (!langKey) return;
+    if (languages.some((l) => l.language === langKey)) {
+      setMessage({ type: 'error', text: 'Esse idioma já está cadastrado.' });
+      return;
+    }
     try {
-      await createLanguage({ language: langInput.trim(), level: langLevel });
-      setLangInput('');
+      await createLanguage({ language: langKey, level: langLevel });
+      setLangKey('');
       setLangLevel('intermediario');
       await reloadAll();
       setMessage({ type: 'success', text: 'Idioma adicionado.' });
@@ -230,15 +234,19 @@ export default function SkillsPage() {
               <h2 className="text-lg font-semibold text-dark-100">Adicionar idioma</h2>
               <div className="grid gap-4 md:grid-cols-3">
                 <div className="md:col-span-2">
-                  <label htmlFor="lang_input" className="label">Idioma</label>
-                  <input
-                    id="lang_input"
-                    type="text"
-                    value={langInput}
-                    onChange={(e) => setLangInput(e.target.value)}
-                    placeholder="Ex: Inglês"
+                  <label htmlFor="lang_select" className="label">Idioma</label>
+                  <select
+                    id="lang_select"
+                    value={langKey}
+                    onChange={(e) => setLangKey(e.target.value)}
                     className="input-field"
-                  />
+                    required
+                  >
+                    <option value="" disabled>Selecione um idioma…</option>
+                    {GUPY_LANGUAGE_OPTIONS.map((o) => (
+                      <option key={o.key} value={o.key}>{o.label}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label htmlFor="lang_level" className="label">Nível</label>
@@ -269,7 +277,9 @@ export default function SkillsPage() {
                     className="card flex items-center justify-between py-3 px-4"
                   >
                     <div>
-                      <span className="text-dark-100 font-medium">{l.language}</span>
+                      <span className="text-dark-100 font-medium">
+                        {GUPY_LANGUAGE_LABEL[l.language] ?? l.language}
+                      </span>
                       <span className="text-dark-400 text-sm ml-3">
                         {LANGUAGE_LEVEL_LABEL[l.level]}
                       </span>
