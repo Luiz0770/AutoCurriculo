@@ -33,8 +33,7 @@ export type LanguageLevel =
   | 'basico'
   | 'intermediario'
   | 'avancado'
-  | 'fluente'
-  | 'nativo';
+  | 'fluente';
 
 export type SkillLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert';
 
