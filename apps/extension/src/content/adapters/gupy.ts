@@ -13,7 +13,7 @@ import type { FullResume, Gender } from '@autocurriculo/shared';
 // Mapeamentos específicos da Gupy
 // ============================================================
 
-/** Sexo é um conjunto de inputs radio — cada valor tem seu próprio id. */
+/** Sexo — cada valor mapeia para o id da label clicável correspondente no formulário Gupy. */
 const genderIdMap: Record<Gender, string> = {
   feminino: 'gender-female',
   masculino: 'gender-male',
@@ -66,7 +66,7 @@ export function gupyAdapter(resume: FullResume): number {
   if (fillById('addressStreet', profile.street)) filledCount++;
   if (fillById('linkedinProfileUrl', profile.linkedin_url)) filledCount++;
 
-  // Sexo (radio)
+  // Sexo (clica na label pelo id)
   if (profile.gender && genderIdMap[profile.gender]) {
     if (selectLabelById(genderIdMap[profile.gender])) filledCount++;
   }
