@@ -1,69 +1,118 @@
 /**
  * Adapter Gupy — Portal de vagas Gupy (gupy.io)
  *
- * A Gupy usa formulários com componentes React.
- * Este adapter utiliza seletores mais específicos quando
- * o mapeamento genérico não é suficiente.
+ * Os formulários da Gupy são React. Preferimos casar campos pelo `id`
+ * (mais estável que name/placeholder), e quando isso não é possível
+ * caímos para um fallback baseado em label/placeholder.
  */
 
 import { fillField, normalizeText, getValueFromResume } from '@autocurriculo/shared';
-import type { FullResume } from '@autocurriculo/shared';
+import type { FullResume, Gender } from '@autocurriculo/shared';
 
-/**
- * Mapeamento de seletores específicos do Gupy.
- * Chave: fieldKey do resume, Valor: seletor CSS ou estratégia de detecção.
- */
-const gupySelectorMap: Record<string, string[]> = {
-  full_name: [
-    'input[name="name"]',
-    'input[data-testid="name"]',
-    'input[placeholder*="nome"]',
-  ],
-  email: [
-    'input[name="email"]',
-    'input[type="email"]',
-    'input[data-testid="email"]',
-  ],
-  phone: [
-    'input[name="mobile"]',
-    'input[name="phone"]',
-    'input[data-testid="mobile"]',
-    'input[placeholder*="telefone"]',
-    'input[placeholder*="celular"]',
-  ],
-  linkedin_url: [
-    'input[name="linkedin"]',
-    'input[placeholder*="linkedin"]',
-  ],
+// ============================================================
+// Mapeamentos específicos da Gupy
+// ============================================================
+
+/** Sexo é um conjunto de inputs radio — cada valor tem seu próprio id. */
+const genderIdMap: Record<Gender, string> = {
+  feminino: 'gender-female',
+  masculino: 'gender-male',
+  nao_binario: 'gender-non-binary',
+  outro: 'gender-others',
+  prefiro_nao_informar: 'gender-no-answer',
 };
+
+// ============================================================
+// Helpers
+// ============================================================
+
+type FillableElement = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+function isFillable(el: Element | null): el is FillableElement {
+  return (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    el instanceof HTMLSelectElement
+  );
+}
+
+/** Preenche um campo localizado por id. Retorna true se preencheu. */
+function fillById(id: string, value: string | null | undefined): boolean {
+  if (!value) return false;
+  const el = document.getElementById(id);
+  if (!isFillable(el)) return false;
+  fillField(el, value);
+  return true;
+}
+
+/** Clica em uma label localizada por id. Retorna true se encontrou e clicou. */
+function selectLabelById(id: string): boolean {
+  const el = document.getElementById(id);
+  if (!(el instanceof HTMLLabelElement)) return false;
+  el.click();
+  return true;
+}
+
+// ============================================================
+// Adapter principal
+// ============================================================
 
 export function gupyAdapter(resume: FullResume): number {
   let filledCount = 0;
+  const { profile, experiences, education } = resume;
 
-  for (const [fieldKey, selectors] of Object.entries(gupySelectorMap)) {
-    const value = getValueFromResume(resume, fieldKey);
-    if (!value) continue;
+  // ---------- Dados pessoais ----------
+  if (fillById('addressZipCode', profile.cep)) filledCount++;
+  if (fillById('addressStreet', profile.street)) filledCount++;
+  if (fillById('linkedinProfileUrl', profile.linkedin_url)) filledCount++;
 
-    for (const selector of selectors) {
-      const element = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector);
-      if (element) {
-        fillField(element, value);
-        filledCount++;
-        break; // Um match por campo é suficiente
-      }
-    }
+  // Sexo (radio)
+  if (profile.gender && genderIdMap[profile.gender]) {
+    if (selectLabelById(genderIdMap[profile.gender])) filledCount++;
   }
 
-  // Fallback: procurar campos restantes por label/placeholder
-  const allInputs = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-    'input:not([type="hidden"]):not([type="submit"]), textarea'
+  // ---------- Experiências (índice começa em 0) ----------
+  experiences.forEach((exp, idx) => {
+    if (fillById(`companyName-${idx}`, exp.company)) filledCount++;
+    if (fillById(`role-${idx}`, exp.role)) filledCount++;
+    if (fillById(`activitiesPerformed-${idx}`, exp.description)) filledCount++;
+  });
+
+  // ---------- Formação acadêmica (índice começa em 1) ----------
+  education.forEach((edu, idx) => {
+    const i = idx + 1;
+    const courseName = edu.field_of_study ?? edu.degree;
+    if (fillById(`course-autocomplete-${i}`, courseName)) filledCount++;
+    if (fillById(`institution-autocomplete-${i}`, edu.institution)) filledCount++;
+  });
+
+  // ---------- Fallback genérico para os campos ainda não mapeados por id ----------
+  filledCount += fallbackByLabelOrPlaceholder(resume);
+
+  return filledCount;
+}
+
+/**
+ * Fallback: percorre inputs/textareas vazios e tenta casar com nome/email/phone/resumo
+ * via label/placeholder/aria-label. Útil enquanto não conhecemos o id de todos os campos.
+ */
+function fallbackByLabelOrPlaceholder(resume: FullResume): number {
+  const inputs = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    'input:not([type="hidden"]):not([type="submit"]):not([type="radio"]):not([type="checkbox"]), textarea'
   );
 
-  allInputs.forEach((input) => {
-    // Pular campos já preenchidos
-    if (input.value) return;
+  const aliases: Record<string, string[]> = {
+    full_name: ['nome', 'name'],
+    email: ['email'],
+    phone: ['telefone', 'celular', 'phone'],
+    summary: ['resumo', 'objetivo', 'about'],
+  };
 
-    // Encontrar label
+  let count = 0;
+
+  inputs.forEach((input) => {
+    if (input.value) return; // já preenchido
+
     const label = input.id
       ? document.querySelector<HTMLLabelElement>(`label[for="${input.id}"]`)
       : null;
@@ -77,30 +126,17 @@ export function gupyAdapter(resume: FullResume): number {
       .filter(Boolean)
       .map((h) => normalizeText(h!));
 
-    // Verificar cada hint contra o resumo
-    const fieldKeys = ['full_name', 'email', 'phone', 'summary', 'linkedin_url'];
-    for (const key of fieldKeys) {
-      const val = getValueFromResume(resume, key);
-      if (!val) continue;
+    for (const [key, keyAliases] of Object.entries(aliases)) {
+      const value = getValueFromResume(resume, key);
+      if (!value) continue;
 
-      const aliases: Record<string, string[]> = {
-        full_name: ['nome', 'name'],
-        email: ['email'],
-        phone: ['telefone', 'celular', 'phone'],
-        summary: ['resumo', 'objetivo', 'about'],
-        linkedin_url: ['linkedin'],
-      };
-
-      const keyAliases = aliases[key] ?? [];
-      for (const alias of keyAliases) {
-        if (hints.some((h) => h.includes(alias))) {
-          fillField(input, val);
-          filledCount++;
-          return;
-        }
+      if (keyAliases.some((alias) => hints.some((h) => h.includes(alias)))) {
+        fillField(input, value);
+        count++;
+        return;
       }
     }
   });
 
-  return filledCount;
+  return count;
 }
