@@ -6,8 +6,9 @@
  * caímos para um fallback baseado em label/placeholder.
  */
 
-import { fillField, normalizeText, getValueFromResume } from '@autocurriculo/shared';
+import { fillField, normalizeText, getValueFromResume, GUPY_LEVEL_KEY } from '@autocurriculo/shared';
 import type { FullResume, Gender } from '@autocurriculo/shared';
+import { fillGupyCombobox } from './gupy-combobox';
 
 // ============================================================
 // Mapeamentos específicos da Gupy
@@ -57,9 +58,9 @@ function selectLabelById(id: string): boolean {
 // Adapter principal
 // ============================================================
 
-export function gupyAdapter(resume: FullResume): number {
+export async function gupyAdapter(resume: FullResume): Promise<number> {
   let filledCount = 0;
-  const { profile, experiences, education } = resume;
+  const { profile, experiences, education, languages } = resume;
 
   // ---------- Dados pessoais ----------
   if (fillById('addressZipCode', profile.cep)) filledCount++;
@@ -85,6 +86,14 @@ export function gupyAdapter(resume: FullResume): number {
     if (fillById(`course-autocomplete-${i}`, courseName)) filledCount++;
     if (fillById(`institution-autocomplete-${i}`, edu.institution)) filledCount++;
   });
+
+  // ---------- Idiomas (combobox — sequencial, índice começa em 1) ----------
+  for (let idx = 0; idx < languages.length; idx++) {
+    const lang = languages[idx];
+    const i = idx + 1;
+    if (await fillGupyCombobox(`languageName-${i}`, lang.language)) filledCount++;
+    if (await fillGupyCombobox(`languageLevel-${i}`, GUPY_LEVEL_KEY[lang.level])) filledCount++;
+  }
 
   // ---------- Fallback genérico para os campos ainda não mapeados por id ----------
   filledCount += fallbackByLabelOrPlaceholder(resume);

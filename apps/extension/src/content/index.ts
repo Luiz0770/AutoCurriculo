@@ -56,7 +56,7 @@ async function handleAutofill(): Promise<{ success: boolean; filledCount?: numbe
     const adapter = getAdapter(platform);
 
     // Tentar adapter específico primeiro, fallback para genérico
-    let filledCount = adapter(resume);
+    let filledCount = await adapter(resume);
 
     // Se o adapter específico preencheu pouco, tentar o genérico também
     if (filledCount === 0 && platform !== 'generic') {
