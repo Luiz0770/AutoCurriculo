@@ -46,3 +46,10 @@ export {
   autofillForm,
 } from './utils/fieldMapper';
 export type { FieldMatch } from './utils/fieldMapper';
+
+// Language constants
+export {
+  GUPY_LANGUAGE_OPTIONS,
+  GUPY_LANGUAGE_LABEL,
+  GUPY_LEVEL_KEY,
+} from './constants/languages';
