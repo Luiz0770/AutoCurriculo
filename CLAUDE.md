@@ -118,14 +118,34 @@ Pages follow a consistent pattern: sticky header with "← Voltar", a `<main>` w
 - **`autofillForm(resume, root?)`** — main autofill entry point; returns number of fields filled
 - **`fieldMappingDictionary`** — extend this to support new field types or platforms
 - **`fillField(element, value)`** — uses native prototype setters to trigger React synthetic events
+- **`GUPY_LANGUAGE_OPTIONS`** — 33 Gupy language keys + pt-BR labels (used by web app `SkillsPage`). Note `japonese` and `uzbekistan` are Gupy's own spellings.
+- **`GUPY_LANGUAGE_LABEL`** — `Record<key, label>` derived from OPTIONS for display in the language list
+
+> **Not exported from shared:** `GUPY_LEVEL_KEY` (level map used by the Gupy adapter) lives in `apps/extension/src/content/adapters/gupy.ts` to avoid a content-script bundling issue — see bundling constraint above.
 
 ## Extension internals (`apps/extension/src/`)
 
 - `popup/Popup.tsx` — React UI; sends `AUTOFILL` to active tab
 - `background/service-worker.ts` — handles `GET_RESUME_DATA` and `CHECK_AUTH`; owns the Supabase session. **When you add a new resume-related table, you must add a query here too** — this worker has its own hand-rolled fetch (does not import `getFullResume`).
 - `content/index.ts` — injected into job portal pages; routes to platform adapters
-- `content/adapters/gupy.ts` — Gupy-specific DOM adapter
+- `content/adapters/gupy.ts` — Gupy-specific DOM adapter (async — uses combobox helper for languages)
+- `content/adapters/gupy-combobox.ts` — async helper `fillGupyCombobox(inputId, dataKey)` for Gupy's React-based autocomplete fields; see `GUPY.md` in the same folder for field reference
+- `content/adapters/GUPY.md` — **field reference doc**: all known Gupy field IDs, data-keys, DOM patterns, and bundling constraints
 - `content/adapters/generic.ts` — fallback adapter using `autofillForm()` from shared
+
+### Gupy adapter — three DOM patterns
+
+1. **`fillById(id, value)`** — standard text/textarea/select; fires native setter + `input`/`change`/`blur`
+2. **`selectLabelById(id)`** — standalone `<label>` click (used for gender)
+3. **`fillGupyCombobox(inputId, dataKey)`** — async React autocomplete: focus → click → wait for `<li[data-key]>` → click li → `fireOutsideClick()` → 150ms delay. **Must be called sequentially (`await`), never in parallel.** See `GUPY.md` for full event rationale.
+
+### Content script bundling constraint
+
+Content scripts load as **classic scripts** in Manifest V3 — no ES module `import` allowed. Rollup must NOT create a separate chunk for any module imported by the content script.
+
+- `@autocurriculo/shared` has `"sideEffects": false` in its `package.json` to enable aggressive tree-shaking. Do not remove this.
+- Any module with top-level side-effects (e.g., `Object.fromEntries`) shared via the barrel will be chunked and break the content script with `"Cannot use import statement outside a module"`.
+- **Rule:** constants only used by the extension (e.g., `GUPY_LEVEL_KEY`) must be defined locally in the extension, not re-exported through the shared barrel alongside side-effectful code.
 
 ## Recipes
 
@@ -142,9 +162,16 @@ Pages follow a consistent pattern: sticky header with "← Voltar", a `<main>` w
 
 ### Adding a new platform adapter
 1. Add host permissions to `apps/extension/public/manifest.json`
-2. Create `apps/extension/src/content/adapters/<platform>.ts` returning filled field count
+2. Create `apps/extension/src/content/adapters/<platform>.ts` returning `Promise<number>` (async if it uses comboboxes)
 3. Register it in `content/index.ts` `detectPlatform()` and `getAdapter()`
 4. Add any new field aliases to `fieldMappingDictionary` in `packages/shared/src/utils/fieldMapper.ts`
+5. Create a `<PLATFORM>.md` reference doc in the adapters folder following the `GUPY.md` pattern
+
+### Adding a new Gupy combobox field
+1. Inspect the field in DevTools — confirm the input `id` pattern and the `<li[data-key]>` values
+2. Document the field in `apps/extension/src/content/adapters/GUPY.md`
+3. If new enum keys needed (like `GUPY_LEVEL_KEY`), define the map locally in `gupy.ts` — do NOT add to shared barrel (bundling constraint)
+4. Call `await fillGupyCombobox(inputId, dataKey)` inside the `for` loop in `gupyAdapter()` — never in a `forEach` and never in parallel
 
 ## Environment Variables
 
