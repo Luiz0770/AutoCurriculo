@@ -8,6 +8,25 @@
 
 const DROPDOWN_TIMEOUT_MS = 2000;
 const POLL_INTERVAL_MS = 50;
+const COMMIT_DELAY_MS = 150;
+
+/**
+ * Dispara uma sequência completa de eventos de "click fora" no body para
+ * forçar o React do combobox a fazer commit do valor selecionado.
+ *
+ * Apenas `body.click()` não basta: combobox React-based escuta `pointerdown`
+ * e `mousedown` para detectar interação fora do dropdown. Sem esses eventos,
+ * o estado interno fica pendente até a próxima interação real do usuário.
+ */
+function fireOutsideClick(): void {
+  const target = document.body;
+  const init: MouseEventInit = { bubbles: true, cancelable: true };
+  target.dispatchEvent(new PointerEvent('pointerdown', init));
+  target.dispatchEvent(new MouseEvent('mousedown', init));
+  target.dispatchEvent(new PointerEvent('pointerup', init));
+  target.dispatchEvent(new MouseEvent('mouseup', init));
+  target.dispatchEvent(new MouseEvent('click', init));
+}
 
 /** Espera o seletor aparecer no DOM ou resolve com `null` após o timeout. */
 function waitForElement<T extends Element>(
@@ -60,6 +79,7 @@ export async function fillGupyCombobox(
   const li = await waitForElement<HTMLLIElement>(liSelector);
   if (!li) {
     input.blur();
+    fireOutsideClick();
     return false;
   }
 
@@ -71,5 +91,11 @@ export async function fillGupyCombobox(
   const accepted = !stillThere && input.value.trim().length > 0;
 
   input.blur();
+  fireOutsideClick();
+
+  // Dá tempo do React processar o commit do estado antes da próxima chamada
+  // (sem isso, o próximo input.focus() rouba o foco antes do estado virar UI).
+  await new Promise<void>((resolve) => setTimeout(resolve, COMMIT_DELAY_MS));
+
   return accepted;
 }
