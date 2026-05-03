@@ -111,8 +111,10 @@ export async function gupyAdapter(resume: FullResume): Promise<number> {
 
       // formation-{idx} só existe no DOM após tertiary ser selecionado
       if (edu.degree_level === 'tertiary' && edu.degree_sub_level) {
-        await waitForElement(`#formation-${idx}`);
-        if (await fillGupyCombobox(`formation-${idx}`, edu.degree_sub_level)) filledCount++;
+        const formationInput = await waitForElement(`#formation-${idx}`);
+        if (formationInput && await fillGupyCombobox(`formation-${idx}`, edu.degree_sub_level)) {
+          filledCount++;
+        }
       }
     }
   }
