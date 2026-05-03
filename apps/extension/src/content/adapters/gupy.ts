@@ -7,7 +7,7 @@
  */
 
 import { fillField, normalizeText, getValueFromResume } from '@autocurriculo/shared';
-import type { FullResume, Gender, LanguageLevel } from '@autocurriculo/shared';
+import type { FullResume, Gender, LanguageLevel, AchievementType } from '@autocurriculo/shared';
 import { fillGupyCombobox } from './gupy-combobox';
 
 /** Mapeia o nível em pt-BR (enum do banco) para o `data-key` da Gupy. */
@@ -16,6 +16,14 @@ const GUPY_LEVEL_KEY: Record<LanguageLevel, string> = {
   intermediario: 'intermediate',
   avancado: 'advanced',
   fluente: 'fluent',
+};
+
+/** Mapeia o tipo de conquista (enum do banco) para o `data-key` da Gupy. */
+const GUPY_ACHIEVEMENT_KEY: Record<AchievementType, string> = {
+  certificates:     'certificates',
+  courses:          'courses',
+  acknowledgements: 'acknowledgements',
+  volunteer_work:   'volunteer_work',
 };
 
 // ============================================================
@@ -68,7 +76,7 @@ function selectLabelById(id: string): boolean {
 
 export async function gupyAdapter(resume: FullResume): Promise<number> {
   let filledCount = 0;
-  const { profile, experiences, education, languages } = resume;
+  const { profile, experiences, education, languages, certificates } = resume;
 
   // ---------- Dados pessoais ----------
   if (fillById('addressZipCode', profile.cep)) filledCount++;
@@ -101,6 +109,13 @@ export async function gupyAdapter(resume: FullResume): Promise<number> {
     const i = idx + 1;
     if (await fillGupyCombobox(`languageName-${i}`, lang.language)) filledCount++;
     if (await fillGupyCombobox(`languageLevel-${i}`, GUPY_LEVEL_KEY[lang.level])) filledCount++;
+  }
+
+  // ---------- Conquistas (combobox — sequencial, índice começa em 1) ----------
+  for (let idx = 0; idx < certificates.length; idx++) {
+    const cert = certificates[idx];
+    const i = idx + 1;
+    if (await fillGupyCombobox(`achievementsOptions-${i}`, GUPY_ACHIEVEMENT_KEY[cert.achievement_type])) filledCount++;
   }
 
   // ---------- Fallback genérico para os campos ainda não mapeados por id ----------
