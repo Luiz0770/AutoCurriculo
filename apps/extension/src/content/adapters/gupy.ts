@@ -116,6 +116,8 @@ export async function gupyAdapter(resume: FullResume): Promise<number> {
     const cert = certificates[idx];
     const i = idx + 1;
     if (await fillGupyCombobox(`achievementsOptions-${i}`, GUPY_ACHIEVEMENT_KEY[cert.achievement_type])) filledCount++;
+    if (fillById(`achievement-title-${idx}`, cert.course_name)) filledCount++;
+    if (fillById(`achievementDescription-${i}`, cert.description)) filledCount++;
   }
 
   // ---------- Fallback genérico para os campos ainda não mapeados por id ----------

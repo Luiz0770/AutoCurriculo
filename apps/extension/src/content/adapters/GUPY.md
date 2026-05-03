@@ -145,6 +145,16 @@ Esses campos usam `fillById` normal, mas com índice dinâmico no `id`.
 | Nome do curso | `course-autocomplete-{N}` |
 | Instituição | `institution-autocomplete-{N}` |
 
+### Conquistas/Certificados — campos de texto (índice começa em **0**)
+
+| Campo | `id` do elemento |
+|---|---|
+| Nome do curso | `achievement-title-{idx}` |
+| Descrição | `achievementDescription-{idx}` (textarea) |
+
+> O combobox `achievementsOptions-{N}` usa índice 1-based (N = idx + 1).
+> Os campos de texto usam índice 0-based (idx). Preenchidos após o combobox para não interferir no commit de estado do React.
+
 ---
 
 ## Fallback genérico
