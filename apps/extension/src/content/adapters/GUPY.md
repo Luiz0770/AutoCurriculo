@@ -86,8 +86,10 @@ primeiro antes que o `<li>` seja clicado. **Use `await` antes de cada chamada.**
 | Nome do idioma | `languageName-{N}` | N = 1, 2, 3, ... |
 | Nível do idioma | `languageLevel-{N}` | N = 1, 2, 3, ... |
 | Tipo da conquista | `achievementsOptions-{N}` | N = 1, 2, 3, ... |
+| Nível de formação | `education-level-{N}` | N = 0, 1, 2, ... |
+| Grau (só para Superior) | `formation-{N}` | N = 0, 1, 2, ... |
 
-O índice começa em **1** (diferente de experiências que começam em 0).
+Idiomas e conquistas começam em **1**. Nível de formação e grau começam em **0**.
 
 #### `data-key` dos idiomas (`languageName`)
 
@@ -124,6 +126,32 @@ ukrainian, uzbekistan, vietnamese
 | `acknowledgements` | `acknowledgements` |
 | `volunteer_work` | `volunteer_work` |
 
+#### `data-key` do nível de formação (`education-level`)
+
+| Label Gupy | `data-key` / `DegreeLevel` |
+|---|---|
+| Fundamental | `lower_secondary` |
+| Ensino Médio | `upper_secondary` |
+| Técnico | `vocacional` |
+| Superior | `tertiary` |
+
+> Os `data-key` são idênticos aos valores do enum `DegreeLevel` — nenhum mapa de tradução necessário.
+> Valores legados do enum (`ensino_fundamental`, `ensino_medio`, etc.) não têm `data-key` correspondente no Gupy — o `fillGupyCombobox` retornará `false` silenciosamente para registros com esses valores.
+
+#### `data-key` do grau (`formation`)
+
+Só aparece no DOM quando `education-level-{N}` = `tertiary`. O adapter aguarda com `waitForElement('#formation-{N}')` antes de chamar `fillGupyCombobox`.
+
+| Label Gupy | `data-key` / `DegreeSubLevel` |
+|---|---|
+| Tecnólogo | `technological` |
+| Graduação | `graduation` |
+| Pós-graduação | `post_graduate` |
+| Mestrado | `master_degree` |
+| Doutorado | `phd` |
+
+> Os `data-key` são idênticos aos valores do enum `DegreeSubLevel` — nenhum mapa de tradução necessário.
+
 ---
 
 ## Padrão 4 — Experiências e formação acadêmica (`fillById` com índice)
@@ -138,12 +166,17 @@ Esses campos usam `fillById` normal, mas com índice dinâmico no `id`.
 | Cargo | `role-{idx}` |
 | Descrição das atividades | `activitiesPerformed-{idx}` |
 
-### Formação acadêmica (índice começa em **1**)
+### Formação acadêmica
 
-| Campo | `id` do input |
-|---|---|
-| Nome do curso | `course-autocomplete-{N}` |
-| Instituição | `institution-autocomplete-{N}` |
+`course-autocomplete` e `institution-autocomplete` usam índice **1-based** (N = 1, 2, ...).
+`education-level` e `formation` usam índice **0-based** (N = 0, 1, ...).
+
+| Campo | `id` do input | Índice |
+|---|---|---|
+| Nome do curso | `course-autocomplete-{N}` | N = 1, 2, 3, ... |
+| Instituição | `institution-autocomplete-{N}` | N = 1, 2, 3, ... |
+| Nível de formação | `education-level-{N}` | N = 0, 1, 2, ... |
+| Grau (Superior) | `formation-{N}` | N = 0, 1, 2, ... |
 
 ### Conquistas/Certificados — campos de texto (índice começa em **0**)
 
