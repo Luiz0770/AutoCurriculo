@@ -85,6 +85,7 @@ primeiro antes que o `<li>` seja clicado. **Use `await` antes de cada chamada.**
 |---|---|---|
 | Nome do idioma | `languageName-{N}` | N = 1, 2, 3, ... |
 | Nível do idioma | `languageLevel-{N}` | N = 1, 2, 3, ... |
+| Tipo da conquista | `achievementsOptions-{N}` | N = 1, 2, 3, ... |
 
 O índice começa em **1** (diferente de experiências que começam em 0).
 
@@ -113,6 +114,15 @@ ukrainian, uzbekistan, vietnamese
 | `fluente` | `fluent` |
 
 > `nativo` não existe na Gupy — foi removido do enum `language_level_type`.
+
+#### `data-key` dos tipos de conquista (`achievementsOptions`)
+
+| Tipo (`AchievementType`) | `data-key` Gupy |
+|---|---|
+| `certificates` | `certificates` |
+| `courses` | `courses` |
+| `acknowledgements` | `acknowledgements` |
+| `volunteer_work` | `volunteer_work` |
 
 ---
 
