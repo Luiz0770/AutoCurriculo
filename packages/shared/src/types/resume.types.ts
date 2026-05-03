@@ -37,6 +37,12 @@ export type LanguageLevel =
 
 export type SkillLevel = 'beginner' | 'intermediate' | 'advanced' | 'expert';
 
+export type AchievementType =
+  | 'certificates'
+  | 'courses'
+  | 'acknowledgements'
+  | 'volunteer_work';
+
 /** Dados pessoais do usuário */
 export type UserProfile = {
   id: string;
@@ -130,6 +136,7 @@ export type Certificate = {
   institution: string;
   duration?: string | null;
   description?: string | null;
+  achievement_type: AchievementType;
   created_at: string;
   updated_at: string;
 }
@@ -207,6 +214,7 @@ export type Database = {
       degree_level_type: DegreeLevel;
       language_level_type: LanguageLevel;
       skill_level: SkillLevel;
+      achievement_type: AchievementType;
     };
     CompositeTypes: { [_ in never]: never };
   };

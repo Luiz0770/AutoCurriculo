@@ -30,6 +30,7 @@ export type {
   DegreeLevel,
   LanguageLevel,
   SkillLevel,
+  AchievementType,
 } from './types/resume.types';
 
 // Supabase client
