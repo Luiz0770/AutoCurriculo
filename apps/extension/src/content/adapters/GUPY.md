@@ -178,15 +178,16 @@ Esses campos usam `fillById` normal, mas com índice dinâmico no `id`.
 | Nível de formação | `education-level-{N}` | N = 0, 1, 2, ... |
 | Grau (Superior) | `formation-{N}` | N = 0, 1, 2, ... |
 
-### Conquistas/Certificados — campos de texto (índice começa em **0**)
+### Conquistas/Certificados — campos de texto
 
-| Campo | `id` do elemento |
-|---|---|
-| Nome do curso | `achievement-title-{idx}` |
-| Descrição | `achievementDescription-{idx}` (textarea) |
+| Campo | `id` do elemento | Índice |
+|---|---|---|
+| Nome do curso | `achievement-title-{idx}` | 0-based (idx) |
+| Descrição | `achievementDescription-{N}` (textarea) | 1-based (N = idx + 1) |
 
-> O combobox `achievementsOptions-{N}` usa índice 1-based (N = idx + 1).
-> Os campos de texto usam índice 0-based (idx). Preenchidos após o combobox para não interferir no commit de estado do React.
+> O combobox `achievementsOptions-{N}` e `achievementDescription-{N}` usam índice 1-based (N = idx + 1).
+> `achievement-title-{idx}` usa índice 0-based (idx).
+> Campos de texto são preenchidos após o combobox para não interferir no commit de estado do React.
 
 ---
 
