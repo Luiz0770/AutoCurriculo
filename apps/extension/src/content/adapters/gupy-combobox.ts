@@ -29,7 +29,7 @@ function fireOutsideClick(): void {
 }
 
 /** Espera o seletor aparecer no DOM ou resolve com `null` após o timeout. */
-function waitForElement<T extends Element>(
+export function waitForElement<T extends Element>(
   selector: string,
   timeoutMs: number = DROPDOWN_TIMEOUT_MS,
 ): Promise<T | null> {
