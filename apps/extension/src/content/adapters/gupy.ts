@@ -8,7 +8,7 @@
 
 import { fillField, normalizeText, getValueFromResume } from '@autocurriculo/shared';
 import type { FullResume, Gender, LanguageLevel, AchievementType } from '@autocurriculo/shared';
-import { fillGupyCombobox } from './gupy-combobox';
+import { fillGupyCombobox, waitForElement } from './gupy-combobox';
 
 /** Mapeia o nível em pt-BR (enum do banco) para o `data-key` da Gupy. */
 const GUPY_LEVEL_KEY: Record<LanguageLevel, string> = {
@@ -95,13 +95,27 @@ export async function gupyAdapter(resume: FullResume): Promise<number> {
     if (fillById(`activitiesPerformed-${idx}`, exp.description)) filledCount++;
   });
 
-  // ---------- Formação acadêmica (índice começa em 1) ----------
-  education.forEach((edu, idx) => {
+  // ---------- Formação acadêmica ----------
+  // course-autocomplete e institution-autocomplete são 1-based (i = idx + 1)
+  // education-level e formation são 0-based (idx)
+  for (let idx = 0; idx < education.length; idx++) {
+    const edu = education[idx];
     const i = idx + 1;
+
     const courseName = edu.field_of_study ?? edu.degree;
     if (fillById(`course-autocomplete-${i}`, courseName)) filledCount++;
     if (fillById(`institution-autocomplete-${i}`, edu.institution)) filledCount++;
-  });
+
+    if (edu.degree_level) {
+      if (await fillGupyCombobox(`education-level-${idx}`, edu.degree_level)) filledCount++;
+
+      // formation-{idx} só existe no DOM após tertiary ser selecionado
+      if (edu.degree_level === 'tertiary' && edu.degree_sub_level) {
+        await waitForElement(`#formation-${idx}`);
+        if (await fillGupyCombobox(`formation-${idx}`, edu.degree_sub_level)) filledCount++;
+      }
+    }
+  }
 
   // ---------- Idiomas (combobox — sequencial, índice começa em 1) ----------
   for (let idx = 0; idx < languages.length; idx++) {
