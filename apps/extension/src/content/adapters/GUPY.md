@@ -79,7 +79,7 @@ que o React intercepta para fechar dropdowns e commitar state.
 Chamadas paralelas disputam o foco do browser — o segundo `input.focus()` fecha o dropdown do
 primeiro antes que o `<li>` seja clicado. **Use `await` antes de cada chamada.**
 
-### Campos de idioma
+### Campos de combobox (índice 1-based)
 
 | Campo | `id` do input | Índice |
 |---|---|---|
@@ -169,7 +169,7 @@ tree-shaking agressivo. Se remover isso ou adicionar código com side-effects no
 o Rollup voltará a criar chunks e quebrar o content script com
 `"Cannot use import statement outside a module"`.
 
-**Solução aplicada:** `GUPY_LEVEL_KEY` vive direto em `gupy.ts` (não exportado pelo shared)
+**Solução aplicada:** `GUPY_LEVEL_KEY` e `GUPY_ACHIEVEMENT_KEY` vivem direto em `gupy.ts` (não exportados pelo shared)
 porque o shared exporta `GUPY_LANGUAGE_OPTIONS` e `GUPY_LANGUAGE_LABEL`, que têm
 `Object.fromEntries` — ambos os exports ficam separados para evitar o problema.
 
