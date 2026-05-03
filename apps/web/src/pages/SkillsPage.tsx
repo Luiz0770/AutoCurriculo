@@ -17,6 +17,7 @@ import type {
   Certificate,
   Skill,
   LanguageLevel,
+  AchievementType,
 } from '@autocurriculo/shared';
 import { GUPY_LANGUAGE_OPTIONS, GUPY_LANGUAGE_LABEL } from '@autocurriculo/shared';
 
@@ -30,6 +31,17 @@ const LANGUAGE_LEVEL_OPTIONS: { value: LanguageLevel; label: string }[] = [
 const LANGUAGE_LEVEL_LABEL: Record<LanguageLevel, string> = Object.fromEntries(
   LANGUAGE_LEVEL_OPTIONS.map((o) => [o.value, o.label])
 ) as Record<LanguageLevel, string>;
+
+const ACHIEVEMENT_TYPE_OPTIONS: { value: AchievementType; label: string }[] = [
+  { value: 'certificates',     label: 'Certificado' },
+  { value: 'courses',          label: 'Cursos' },
+  { value: 'acknowledgements', label: 'Reconhecimento' },
+  { value: 'volunteer_work',   label: 'Trabalho Voluntário' },
+];
+
+const ACHIEVEMENT_TYPE_LABEL: Record<AchievementType, string> = Object.fromEntries(
+  ACHIEVEMENT_TYPE_OPTIONS.map((o) => [o.value, o.label])
+) as Record<AchievementType, string>;
 
 type Tab = 'idiomas' | 'certificados' | 'habilidades';
 
@@ -51,6 +63,7 @@ export default function SkillsPage() {
     institution: '',
     duration: '',
     description: '',
+    achievement_type: 'certificates' as AchievementType,
   });
 
   // Habilidades
@@ -126,8 +139,9 @@ export default function SkillsPage() {
         institution: certForm.institution.trim(),
         duration: certForm.duration.trim() || null,
         description: certForm.description.trim() || null,
+        achievement_type: certForm.achievement_type,
       });
-      setCertForm({ course_name: '', institution: '', duration: '', description: '' });
+      setCertForm({ course_name: '', institution: '', duration: '', description: '', achievement_type: 'certificates' });
       await reloadAll();
       setMessage({ type: 'success', text: 'Certificado adicionado.' });
     } catch (err) {
@@ -336,6 +350,19 @@ export default function SkillsPage() {
                     className="input-field"
                   />
                 </div>
+                <div>
+                  <label htmlFor="cert_type" className="label">Tipo *</label>
+                  <select
+                    id="cert_type"
+                    value={certForm.achievement_type}
+                    onChange={(e) => setCertForm({ ...certForm, achievement_type: e.target.value as AchievementType })}
+                    className="input-field"
+                  >
+                    {ACHIEVEMENT_TYPE_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </div>
                 <div className="md:col-span-2">
                   <label htmlFor="cert_desc" className="label">Descrição</label>
                   <textarea
@@ -362,6 +389,9 @@ export default function SkillsPage() {
                       <div className="flex-1">
                         <h3 className="font-semibold text-dark-100">{c.course_name}</h3>
                         <p className="text-dark-300">{c.institution}</p>
+                        <p className="text-dark-500 text-sm mt-1">
+                          {ACHIEVEMENT_TYPE_LABEL[c.achievement_type]}
+                        </p>
                         {c.duration && (
                           <p className="text-dark-500 text-sm mt-1">Duração: {c.duration}</p>
                         )}
