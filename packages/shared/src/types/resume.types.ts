@@ -19,6 +19,12 @@ export type MaritalStatus =
   | 'uniao_estavel';
 
 export type DegreeLevel =
+  // valores novos
+  | 'lower_secondary'
+  | 'upper_secondary'
+  | 'vocacional'
+  | 'tertiary'
+  // legado — mantidos para compatibilidade com dados existentes no banco
   | 'ensino_fundamental'
   | 'ensino_medio'
   | 'ensino_tecnico'
@@ -28,6 +34,15 @@ export type DegreeLevel =
   | 'doutorado'
   | 'mba'
   | 'outros';
+
+export type DegreeSubLevel =
+  | 'technological'
+  | 'graduation'
+  | 'post_graduate'
+  | 'master_degree'
+  | 'phd';
+
+export type EducationStatus = 'complete' | 'in_progress' | 'incomplete';
 
 export type LanguageLevel =
   | 'basico'
@@ -101,6 +116,8 @@ export type Education = {
   institution: string;
   degree: string;
   degree_level?: DegreeLevel | null;
+  degree_sub_level?: DegreeSubLevel | null;
+  education_status?: EducationStatus | null;
   field_of_study?: string | null;
   start_date: string;
   end_date?: string | null;
@@ -212,6 +229,8 @@ export type Database = {
       gender_type: Gender;
       marital_status_type: MaritalStatus;
       degree_level_type: DegreeLevel;
+      degree_sub_level_type: DegreeSubLevel;
+      education_status_type: EducationStatus;
       language_level_type: LanguageLevel;
       skill_level: SkillLevel;
       achievement_type: AchievementType;

@@ -7,47 +7,76 @@ import {
   updateEducation,
   deleteEducation,
 } from '../services/resumeService';
-import type { Education, DegreeLevel } from '@autocurriculo/shared';
+import type { Education, DegreeLevel, DegreeSubLevel, EducationStatus } from '@autocurriculo/shared';
 
 const DEGREE_LEVEL_OPTIONS: { value: DegreeLevel; label: string }[] = [
-  { value: 'ensino_fundamental', label: 'Ensino Fundamental' },
-  { value: 'ensino_medio', label: 'Ensino Médio' },
-  { value: 'ensino_tecnico', label: 'Ensino Técnico' },
-  { value: 'graduacao', label: 'Graduação' },
-  { value: 'pos_graduacao', label: 'Pós-Graduação' },
-  { value: 'mestrado', label: 'Mestrado' },
-  { value: 'doutorado', label: 'Doutorado' },
-  { value: 'mba', label: 'MBA' },
-  { value: 'outros', label: 'Outros' },
+  { value: 'lower_secondary', label: 'Fundamental' },
+  { value: 'upper_secondary', label: 'Ensino Médio' },
+  { value: 'vocacional',      label: 'Técnico' },
+  { value: 'tertiary',        label: 'Superior' },
 ];
 
-const DEGREE_LEVEL_LABEL: Record<DegreeLevel, string> = Object.fromEntries(
+const DEGREE_SUB_LEVEL_OPTIONS: { value: DegreeSubLevel; label: string }[] = [
+  { value: 'technological', label: 'Tecnólogo' },
+  { value: 'graduation',    label: 'Graduação' },
+  { value: 'post_graduate', label: 'Pós-graduação' },
+  { value: 'master_degree', label: 'Mestrado' },
+  { value: 'phd',           label: 'Doutorado' },
+];
+
+const EDUCATION_STATUS_OPTIONS: { value: EducationStatus; label: string }[] = [
+  { value: 'complete',    label: 'Completo' },
+  { value: 'in_progress', label: 'Em andamento' },
+  { value: 'incomplete',  label: 'Incompleto' },
+];
+
+const DEGREE_LEVEL_LABEL: Partial<Record<DegreeLevel, string>> = Object.fromEntries(
   DEGREE_LEVEL_OPTIONS.map((o) => [o.value, o.label])
-) as Record<DegreeLevel, string>;
+);
+
+const DEGREE_SUB_LEVEL_LABEL: Record<DegreeSubLevel, string> = Object.fromEntries(
+  DEGREE_SUB_LEVEL_OPTIONS.map((o) => [o.value, o.label])
+) as Record<DegreeSubLevel, string>;
+
+const EDUCATION_STATUS_LABEL: Record<EducationStatus, string> = Object.fromEntries(
+  EDUCATION_STATUS_OPTIONS.map((o) => [o.value, o.label])
+) as Record<EducationStatus, string>;
 
 interface FormState {
   id?: string;
   degree_level: DegreeLevel | '';
+  degree_sub_level: DegreeSubLevel | '';
+  education_status: EducationStatus | '';
   field_of_study: string;
   institution: string;
   start_date: string;
   end_date: string;
-  is_current: boolean;
 }
 
 const EMPTY_FORM: FormState = {
   degree_level: '',
+  degree_sub_level: '',
+  education_status: '',
   field_of_study: '',
   institution: '',
   start_date: '',
   end_date: '',
-  is_current: false,
 };
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return '-';
   const [year, month] = value.split('-');
   return `${month}/${year}`;
+}
+
+function degreeLabelFor(item: Education): string {
+  if (item.degree_sub_level) {
+    return DEGREE_SUB_LEVEL_LABEL[item.degree_sub_level] ?? item.degree_sub_level;
+  }
+  if (item.degree_level) {
+    return DEGREE_LEVEL_LABEL[item.degree_level] ?? item.degree_level;
+  }
+  return item.degree;
 }
 
 export default function EducationPage() {
@@ -86,11 +115,12 @@ export default function EducationPage() {
     setForm({
       id: item.id,
       degree_level: (item.degree_level as DegreeLevel) ?? '',
+      degree_sub_level: (item.degree_sub_level as DegreeSubLevel) ?? '',
+      education_status: (item.education_status as EducationStatus) ?? '',
       field_of_study: item.field_of_study ?? '',
       institution: item.institution,
       start_date: item.start_date,
       end_date: item.end_date ?? '',
-      is_current: item.is_current,
     });
     setShowForm(true);
   }
@@ -106,17 +136,29 @@ export default function EducationPage() {
     setMessage(null);
 
     try {
+      const isInProgress = form.education_status === 'in_progress';
+      const effectiveIsCurrent = isInProgress;
+
+      // `degree` (legacy NOT NULL) recebe o label mais específico disponível
+      let degreeLabel = '';
+      if (form.degree_level === 'tertiary' && form.degree_sub_level) {
+        degreeLabel = DEGREE_SUB_LEVEL_LABEL[form.degree_sub_level as DegreeSubLevel] ?? '';
+      } else if (form.degree_level) {
+        degreeLabel = DEGREE_LEVEL_LABEL[form.degree_level as DegreeLevel] ?? '';
+      }
+
       const payload = {
-        // `degree` permanece como texto (mantém compat com schema NOT NULL)
-        degree: form.degree_level
-          ? DEGREE_LEVEL_LABEL[form.degree_level as DegreeLevel]
-          : '',
+        degree: degreeLabel,
         degree_level: form.degree_level || null,
+        degree_sub_level: form.degree_level === 'tertiary'
+          ? (form.degree_sub_level as DegreeSubLevel || null)
+          : null,
+        education_status: form.education_status as EducationStatus || null,
         field_of_study: form.field_of_study || null,
         institution: form.institution,
         start_date: form.start_date,
-        end_date: form.is_current ? null : (form.end_date || null),
-        is_current: form.is_current,
+        end_date: effectiveIsCurrent ? null : (form.end_date || null),
+        is_current: effectiveIsCurrent,
       };
 
       if (form.id) {
@@ -216,14 +258,15 @@ export default function EducationPage() {
                           {item.field_of_study || item.degree}
                         </h3>
                         <p className="text-dark-300">{item.institution}</p>
-                        {item.degree_level && (
-                          <p className="text-dark-400 text-sm mt-1">
-                            {DEGREE_LEVEL_LABEL[item.degree_level as DegreeLevel]}
-                          </p>
-                        )}
+                        <p className="text-dark-400 text-sm mt-1">{degreeLabelFor(item)}</p>
                         <p className="text-dark-500 text-sm mt-1">
                           {formatDate(item.start_date)} —{' '}
                           {item.is_current ? 'Em andamento' : formatDate(item.end_date)}
+                          {item.education_status && (
+                            <span className="ml-2 text-dark-500">
+                              · {EDUCATION_STATUS_LABEL[item.education_status]}
+                            </span>
+                          )}
                         </p>
                       </div>
                       <div className="flex flex-col gap-2">
@@ -261,7 +304,11 @@ export default function EducationPage() {
                   id="degree_level"
                   value={form.degree_level}
                   onChange={(e) =>
-                    setForm({ ...form, degree_level: e.target.value as DegreeLevel | '' })
+                    setForm({
+                      ...form,
+                      degree_level: e.target.value as DegreeLevel | '',
+                      degree_sub_level: '',
+                    })
                   }
                   required
                   className="input-field"
@@ -273,7 +320,45 @@ export default function EducationPage() {
                 </select>
               </div>
 
+              {form.degree_level === 'tertiary' && (
+                <div>
+                  <label htmlFor="degree_sub_level" className="label">Grau *</label>
+                  <select
+                    id="degree_sub_level"
+                    value={form.degree_sub_level}
+                    onChange={(e) =>
+                      setForm({ ...form, degree_sub_level: e.target.value as DegreeSubLevel | '' })
+                    }
+                    required
+                    className="input-field"
+                  >
+                    <option value="">Selecione...</option>
+                    {DEGREE_SUB_LEVEL_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div>
+                <label htmlFor="education_status" className="label">Status *</label>
+                <select
+                  id="education_status"
+                  value={form.education_status}
+                  onChange={(e) =>
+                    setForm({ ...form, education_status: e.target.value as EducationStatus | '' })
+                  }
+                  required
+                  className="input-field"
+                >
+                  <option value="">Selecione...</option>
+                  {EDUCATION_STATUS_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className={form.degree_level === 'tertiary' ? 'md:col-span-2' : ''}>
                 <label htmlFor="field_of_study" className="label">Nome do curso *</label>
                 <input
                   id="field_of_study"
@@ -317,28 +402,9 @@ export default function EducationPage() {
                   type="date"
                   value={form.end_date}
                   onChange={(e) => setForm({ ...form, end_date: e.target.value })}
-                  disabled={form.is_current}
+                  disabled={form.education_status === 'in_progress'}
                   className="input-field disabled:opacity-50"
                 />
-              </div>
-
-              <div className="md:col-span-2 flex items-center gap-2">
-                <input
-                  id="edu_is_current"
-                  type="checkbox"
-                  checked={form.is_current}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      is_current: e.target.checked,
-                      end_date: e.target.checked ? '' : form.end_date,
-                    })
-                  }
-                  className="w-4 h-4 accent-primary-500"
-                />
-                <label htmlFor="edu_is_current" className="text-sm text-dark-200">
-                  Está ativo (em andamento)
-                </label>
               </div>
             </div>
 

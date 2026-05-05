@@ -118,6 +118,10 @@ export async function gupyAdapter(resume: FullResume): Promise<number> {
         }
       }
     }
+
+    if (edu.education_status) {
+      if (await fillGupyCombobox(`conclusion-status-${idx}`, edu.education_status)) filledCount++;
+    }
   }
 
   // ---------- Idiomas (combobox — sequencial, índice começa em 1) ----------

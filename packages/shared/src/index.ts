@@ -28,6 +28,8 @@ export type {
   Gender,
   MaritalStatus,
   DegreeLevel,
+  DegreeSubLevel,
+  EducationStatus,
   LanguageLevel,
   SkillLevel,
   AchievementType,

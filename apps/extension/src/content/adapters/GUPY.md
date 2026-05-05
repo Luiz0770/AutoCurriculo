@@ -88,6 +88,7 @@ primeiro antes que o `<li>` seja clicado. **Use `await` antes de cada chamada.**
 | Tipo da conquista | `achievementsOptions-{N}` | N = 1, 2, 3, ... |
 | Nível de formação | `education-level-{N}` | N = 0, 1, 2, ... |
 | Grau (só para Superior) | `formation-{N}` | N = 0, 1, 2, ... |
+| Status de conclusão | `conclusion-status-{N}` | N = 0, 1, 2, ... |
 
 Idiomas e conquistas começam em **1**. Nível de formação e grau começam em **0**.
 
@@ -151,6 +152,16 @@ Só aparece no DOM quando `education-level-{N}` = `tertiary`. O adapter aguarda 
 | Doutorado | `phd` |
 
 > Os `data-key` são idênticos aos valores do enum `DegreeSubLevel` — nenhum mapa de tradução necessário.
+
+#### `data-key` do status de conclusão (`conclusion-status`)
+
+| Label Gupy | `data-key` / `EducationStatus` |
+|---|---|
+| Completo | `complete` |
+| Em andamento | `in_progress` |
+| Incompleto | `incomplete` |
+
+> Os `data-key` são idênticos aos valores do enum `EducationStatus` — nenhum mapa de tradução necessário.
 
 ---
 
